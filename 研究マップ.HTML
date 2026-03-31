@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教職大学院 研究マップ</title>
+<style>
+  html, body { width: 100%; max-width: 100vw; overflow-x: hidden; box-sizing: border-box; }
+  :root { --primary-color: #2c3e50; --accent-color: #3498db; --success-color: #27ae60; --danger-color: #e74c3c; --bg-color: #f8f9fa; }
+  body { font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', Meiryo, sans-serif; background-color: var(--bg-color); color: var(--primary-color); margin: 0; padding: 15px; padding-bottom: 100px; line-height: 1.6; }
+  h1 { text-align: center; font-size: 1.4rem; margin-bottom: 5px; }
+  .header-desc { text-align: center; font-size: 0.85rem; color: #666; margin-top: 0; margin-bottom: 25px; }
+  
+  .floor-section { margin-bottom: 30px; }
+  .floor-title { border-bottom: 2px solid var(--accent-color); padding-bottom: 5px; margin-bottom: 15px; font-size: 1.3rem; }
+  .room-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border: 1px solid #eaeaea; }
+  .room-name { font-weight: bold; font-size: 1.15rem; margin-bottom: 15px; color: #34495e; border-left: 5px solid var(--accent-color); padding-left: 10px;}
+  
+  details { margin-bottom: 8px; background: #fdfdfd; border-radius: 8px; border: 1px solid #eee; overflow: hidden; }
+  summary { padding: 12px 15px; font-weight: bold; cursor: pointer; list-style: none; outline: none; display: flex; align-items: center; background: #f7f9fa; transition: background 0.2s; }
+  summary:hover { background: #eef2f5; }
+  summary::before { content: "▶"; color: var(--accent-color); margin-right: 10px; font-size: 0.8rem; transition: transform 0.2s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details[open] > summary { border-bottom: 1px solid #eee; }
+  
+  .domain-content { padding: 10px 15px; }
+  .keyword-content { padding: 10px 0; }
+  
+  .theme-box { background: white; border: 1px solid #dcdde1; border-radius: 8px; padding: 15px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+  .theme-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .theme-title { font-weight: bold; font-size: 1.05rem; color: #2c3e50; }
+  .theme-summary { font-size: 0.9rem; color: #555; background: #f1f2f6; padding: 10px; border-radius: 6px; margin-bottom: 12px; white-space: pre-wrap; }
+  
+  .btn-edit-small { background: #dfe4ea; color: #2f3640; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+  .link-badge { background: var(--success-color); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; text-decoration: none; display: inline-block; margin-bottom: 15px; }
+  
+  .comments-section { border-top: 1px dashed #ccc; padding-top: 10px; }
+  .comment-list { font-size: 0.85rem; color: #444; margin-bottom: 10px; }
+  .comment-list div { margin-bottom: 5px; padding-left: 10px; border-left: 2px solid #bdc3c7; }
+  .comment-input-area { display: flex; gap: 8px; }
+  .comment-input-area input { flex-grow: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+  .comment-input-area button { background: var(--primary-color); color: white; border: none; padding: 0 15px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+  
+  .fab { position: fixed; bottom: 30px; right: 20px; background: var(--accent-color); color: white; width: 64px; height: 64px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; z-index: 500; }
+  #loading { text-align: center; margin-top: 50px; font-weight: bold; }
+
+  /* ============================== */
+  /* ★ モーダルとフォームのコンパクト化 ★ */
+  /* ============================== */
+  .modal-overlay { 
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+    background: rgba(0,0,0,0.7); justify-content: center; align-items: center; z-index: 1000; 
+    padding: 10px; box-sizing: border-box;
+  }
+  
+  .modal-content { 
+    background: white; padding: 20px; border-radius: 12px; width: 100%; max-width: 550px; 
+    max-height: 90vh; overflow-y: auto; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.3); box-sizing: border-box;
+  }
+  
+  .close-btn { position: absolute; top: 10px; right: 15px; font-size: 1.8rem; cursor: pointer; color: #999; padding: 5px; }
+  .modal-title { margin-top: 0; font-size: 1.3rem; margin-bottom: 15px; }
+  
+  /* ★ フォームを2列グリッドにして高さを半分に縮小 ★ */
+  .edit-form { 
+    display: grid; 
+    grid-template-columns: 1fr 1fr; /* 2列にする */
+    gap: 10px; 
+  }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group.full-width { grid-column: 1 / -1; } /* 1列まるごと使う項目用 */
+  
+  .form-group label { font-size: 0.8rem; font-weight: bold; margin-bottom: 3px; color: #555; }
+  .form-group input, .form-group textarea { 
+    padding: 10px; border: 1px solid #ccc; border-radius: 6px; 
+    font-size: 15px; font-family: inherit; background-color: #fafafa; box-sizing: border-box;
+  }
+  .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--accent-color); background-color: #fff; }
+  .form-group textarea { resize: vertical; min-height: 60px; } /* 高さを低く */
+  
+  .form-actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+  .form-actions-right { display: flex; gap: 8px; }
+  
+  .btn { padding: 10px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.95rem; }
+  .btn-submit { background: var(--accent-color); color: white; }
+  .btn-cancel { background: #e0e0e0; color: #333; }
+  .btn-danger { background: var(--danger-color); color: white; font-size: 0.85rem;}
+</style>
+</head>
+<body>
+
+  <h1>🏫 教職大学院 研究マップ</h1>
+  <p class="header-desc">領域やキーワードをタップして展開！みんなの研究テーマを見てコメントしよう。</p>
+
+  <div id="loading">データを読み込み中...</div>
+  <div id="map-container"></div>
+
+  <div class="modal-overlay" id="edit-modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('edit-modal')">&times;</span>
+      <h2 class="modal-title">研究テーマの登録・編集</h2>
+      <form class="edit-form" id="edit-form" onsubmit="submitThemeForm(event)">
+        <input type="hidden" id="input-rowId">
+        
+        <div class="form-group"><label>階 (エリア)</label><input type="text" id="input-floor" required list="floor-list"></div>
+        <div class="form-group"><label>部屋名</label><input type="text" id="input-room" required list="room-list"></div>
+        <div class="form-group"><label>領域</label><input type="text" id="input-domain" required list="domain-list"></div>
+        <div class="form-group"><label>キーワード</label><input type="text" id="input-keyword" required list="keyword-list"></div>
+        
+        <div class="form-group full-width"><label>研究テーマ</label><input type="text" id="input-theme" required></div>
+        <div class="form-group full-width"><label>研究者 (任意)</label><input type="text" id="input-user"></div>
+        <div class="form-group full-width"><label>概要</label><textarea id="input-summary" placeholder="研究の目的や内容など"></textarea></div>
+        <div class="form-group full-width"><label>資料リンク (任意)</label><input type="url" id="input-link" placeholder="https://..."></div>
+        
+        <div class="form-actions">
+          <button type="button" class="btn btn-danger" id="btn-delete" style="display:none;" onclick="deleteTheme()">🗑️ 完全に削除</button>
+          <div class="form-actions-right">
+            <button type="button" class="btn btn-cancel" onclick="closeModal('edit-modal')">キャンセル</button>
+            <button type="submit" class="btn btn-submit">保存する</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="fab" onclick="openEditModal()">＋</div>
+
+  <datalist id="floor-list"></datalist>
+  <datalist id="room-list"></datalist>
+  <datalist id="domain-list"></datalist>
+  <datalist id="keyword-list"></datalist>
+
+<script>
+// ★★★ ここに発行したGASのウェブアプリURLを貼り付けてください ★★★
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxDQQx8jTZx6X9x2bGbwGoJ_day-22IbKtu04P8L5DfhY4GUAeH109spTXh0RiqOBsK/exec"; 
+
+const container = document.getElementById('map-container');
+const loading = document.getElementById('loading');
+let globalFlatData = [];
+
+fetchDataAndRender();
+
+async function fetchDataAndRender() {
+  loading.style.display = 'block'; container.innerHTML = '';
+  try {
+    const response = await fetch(GAS_URL);
+    globalFlatData = await response.json();
+    
+    updateDatalists();
+    
+    const tree = {};
+    globalFlatData.forEach(item => {
+      if (!tree[item.floor]) tree[item.floor] = {};
+      if (!tree[item.floor][item.room]) tree[item.floor][item.room] = {};
+      if (!tree[item.floor][item.room][item.domain]) tree[item.floor][item.room][item.domain] = {};
+      if (!tree[item.floor][item.room][item.domain][item.keyword]) tree[item.floor][item.room][item.domain][item.keyword] = [];
+      tree[item.floor][item.room][item.domain][item.keyword].push(item);
+    });
+
+    renderTree(tree);
+    loading.style.display = 'none';
+  } catch (error) {
+    console.error("エラー:", error);
+    loading.innerText = "読み込みエラーが発生しました。";
+  }
+}
+
+function renderTree(tree) {
+  for (const [floor, rooms] of Object.entries(tree)) {
+    const floorDiv = document.createElement('div');
+    floorDiv.className = 'floor-section';
+    floorDiv.innerHTML = `<h2 class="floor-title">${floor}</h2>`;
+    
+    for (const [room, domains] of Object.entries(rooms)) {
+      const roomCard = document.createElement('div');
+      roomCard.className = 'room-card';
+      roomCard.innerHTML = `<div class="room-name">${room}</div>`;
+      
+      for (const [domain, keywords] of Object.entries(domains)) {
+        const domainDetails = document.createElement('details');
+        domainDetails.innerHTML = `<summary>領域：${domain}</summary>`;
+        <!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>教職大学院 研究マップ</title>
+<style>
+  html, body { width: 100%; max-width: 100vw; overflow-x: hidden; box-sizing: border-box; }
+  :root {
+    --primary-color: #2c3e50;
+    --accent-color: #3498db;
+    --success-color: #27ae60;
+    --danger-color: #e74c3c;
+    --bg-color: #f8f9fa;
+  }
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', Meiryo, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--primary-color);
+    margin: 0; padding: 15px; padding-bottom: 100px; line-height: 1.6;
+  }
+  h1 { text-align: center; font-size: 1.4rem; margin-bottom: 5px; }
+  .header-desc { text-align: center; font-size: 0.85rem; color: #666; margin-top: 0; margin-bottom: 25px; }
+
+  .floor-section { margin-bottom: 30px; }
+  .floor-title { border-bottom: 2px solid var(--accent-color); padding-bottom: 5px; margin-bottom: 15px; font-size: 1.3rem; }
+  .room-card { background: white; border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.05); border: 1px solid #eaeaea; }
+  .room-name { font-weight: bold; font-size: 1.15rem; margin-bottom: 15px; color: #34495e; border-left: 5px solid var(--accent-color); padding-left: 10px; }
+
+  details { margin-bottom: 8px; background: #fdfdfd; border-radius: 8px; border: 1px solid #eee; overflow: hidden; }
+  summary { padding: 12px 15px; font-weight: bold; cursor: pointer; list-style: none; outline: none; display: flex; align-items: center; background: #f7f9fa; transition: background 0.2s; }
+  summary:hover { background: #eef2f5; }
+  summary::before { content: "▶"; color: var(--accent-color); margin-right: 10px; font-size: 0.8rem; transition: transform 0.2s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details[open] > summary { border-bottom: 1px solid #eee; }
+
+  .domain-content { padding: 10px 15px; }
+  .keyword-content { padding: 10px 0; }
+
+  .theme-box { background: white; border: 1px solid #dcdde1; border-radius: 8px; padding: 15px; margin-bottom: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.03); }
+  .theme-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .theme-title { font-weight: bold; font-size: 1.05rem; color: #2c3e50; }
+  .theme-summary { font-size: 0.9rem; color: #555; background: #f1f2f6; padding: 10px; border-radius: 6px; margin-bottom: 12px; white-space: pre-wrap; }
+
+  .btn-edit-small { background: #dfe4ea; color: #2f3640; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; font-weight: bold; }
+  .link-badge { background: var(--success-color); color: white; padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; text-decoration: none; display: inline-block; margin-bottom: 15px; }
+
+  .comments-section { border-top: 1px dashed #ccc; padding-top: 10px; }
+  .comment-list { font-size: 0.85rem; color: #444; margin-bottom: 10px; }
+  .comment-list div { margin-bottom: 5px; padding-left: 10px; border-left: 2px solid #bdc3c7; }
+  .comment-input-area { display: flex; gap: 8px; }
+  .comment-input-area input { flex-grow: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px; }
+  .comment-input-area button { background: var(--primary-color); color: white; border: none; padding: 0 15px; border-radius: 4px; cursor: pointer; font-size: 0.85rem; }
+
+  .fab { position: fixed; bottom: 30px; right: 20px; background: var(--accent-color); color: white; width: 64px; height: 64px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 32px; font-weight: bold; box-shadow: 0 4px 15px rgba(0,0,0,0.3); cursor: pointer; z-index: 500; }
+  #loading { text-align: center; margin-top: 50px; font-weight: bold; }
+
+  /* ========== モーダル ========== */
+  .modal-overlay {
+    display: none;
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    justify-content: center;
+    align-items: flex-start; /* ← 上寄せに変更 */
+    z-index: 1000;
+    padding: 20px 10px;
+    box-sizing: border-box;
+    overflow-y: auto; /* ← モーダル背景ごとスクロール可 */
+  }
+  .modal-content {
+    background: white; padding: 20px; border-radius: 12px;
+    width: 100%; max-width: 550px;
+    max-height: none;      /* ← 高さ制限を解除 */
+    overflow-y: visible;   /* ← スクロール制限を解除 */
+    position: relative;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    box-sizing: border-box;
+    margin: auto;          /* ← 左右中央 */
+  }
+  .close-btn { position: absolute; top: 10px; right: 15px; font-size: 1.8rem; cursor: pointer; color: #999; padding: 5px; }
+  .modal-title { margin-top: 0; font-size: 1.3rem; margin-bottom: 15px; }
+
+  /* ========== フォーム（2列グリッド） ========== */
+  .edit-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .form-group { display: flex; flex-direction: column; }
+  .form-group.full-width { grid-column: 1 / -1; }
+
+  .form-group label { font-size: 0.8rem; font-weight: bold; margin-bottom: 3px; color: #555; }
+  .form-group input, .form-group textarea {
+    padding: 10px; border: 1px solid #ccc; border-radius: 6px;
+    font-size: 15px; font-family: inherit; background-color: #fafafa; box-sizing: border-box;
+  }
+  .form-group input:focus, .form-group textarea:focus { outline: none; border-color: var(--accent-color); background-color: #fff; }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+
+  .form-actions { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; margin-top: 15px; }
+  .form-actions-right { display: flex; gap: 8px; }
+
+  .btn { padding: 10px 14px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.95rem; }
+  .btn-submit { background: var(--accent-color); color: white; }
+  .btn-cancel { background: #e0e0e0; color: #333; }
+  .btn-danger { background: var(--danger-color); color: white; font-size: 0.85rem; }
+
+  /* ========== モバイル調整 ========== */
+  @media (max-width: 600px) {
+    .edit-form {
+      grid-template-columns: 1fr; /* 1列に */
+    }
+    .form-group.full-width {
+      grid-column: 1;
+    }
+    .modal-content {
+      padding: 15px;
+    }
+    .form-group input, .form-group textarea {
+      font-size: 16px;  /* iOSの自動ズーム防止 */
+      padding: 12px;
+    }
+    .btn {
+      padding: 12px 16px;
+      font-size: 1rem;
+    }
+    .modal-overlay {
+      padding: 10px;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <h1>🏫 教職大学院 研究マップ</h1>
+  <p class="header-desc">領域やキーワードをタップして展開！みんなの研究テーマを見てコメントしよう。</p>
+
+  <div id="loading">データを読み込み中...</div>
+  <div id="map-container"></div>
+
+  <div class="modal-overlay" id="edit-modal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal('edit-modal')">&times;</span>
+      <h2 class="modal-title">研究テーマの登録・編集</h2>
+      <form class="edit-form" id="edit-form" onsubmit="submitThemeForm(event)">
+        <input type="hidden" id="input-rowId">
+
+        <div class="form-group"><label>階 (エリア)</label><input type="text" id="input-floor" required list="floor-list"></div>
+        <div class="form-group"><label>部屋名</label><input type="text" id="input-room" required list="room-list"></div>
+        <div class="form-group"><label>領域</label><input type="text" id="input-domain" required list="domain-list"></div>
+        <div class="form-group"><label>キーワード</label><input type="text" id="input-keyword" required list="keyword-list"></div>
+
+        <div class="form-group full-width"><label>研究テーマ</label><input type="text" id="input-theme" required></div>
+        <div class="form-group full-width"><label>研究者 (任意)</label><input type="text" id="input-user"></div>
+        <div class="form-group full-width"><label>概要</label><textarea id="input-summary" placeholder="研究の目的や内容など"></textarea></div>
+        <div class="form-group full-width"><label>資料リンク (任意)</label><input type="url" id="input-link" placeholder="https://..."></div>
+
+        <div class="form-actions">
+          <!-- ★ onclick を confirmDelete() に変更 -->
+          <button type="button" class="btn btn-danger" id="btn-delete" style="display:none;" onclick="confirmDelete()">🗑️ 完全に削除</button>
+          <div class="form-actions-right">
+            <button type="button" class="btn btn-cancel" onclick="closeModal('edit-modal')">キャンセル</button>
+            <button type="submit" class="btn btn-submit">保存する</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="fab" onclick="openEditModal()">＋</div>
+
+  <datalist id="floor-list"></datalist>
+  <datalist id="room-list"></datalist>
+  <datalist id="domain-list"></datalist>
+  <datalist id="keyword-list"></datalist>
+
+<script>
+// ★★★ GASのウェブアプリURLを貼り付けてください ★★★
+const GAS_URL = "https://script.google.com/macros/s/AKfycbxDQQx8jTZx6X9x2bGbwGoJ_day-22IbKtu04P8L5DfhY4GUAeH109spTXh0RiqOBsK/exec";
+
+const container = document.getElementById('map-container');
+const loading = document.getElementById('loading');
+let globalFlatData = [];
+
+fetchDataAndRender();
+
+async function fetchDataAndRender() {
+  loading.style.display = 'block';
+  container.innerHTML = '';
+  try {
+    const response = await fetch(GAS_URL);
+    globalFlatData = await response.json();
+
+    updateDatalists();
+
+    const tree = {};
+    globalFlatData.forEach(item => {
+      if (!tree[item.floor]) tree[item.floor] = {};
+      if (!tree[item.floor][item.room]) tree[item.floor][item.room] = {};
+      if (!tree[item.floor][item.room][item.domain]) tree[item.floor][item.room][item.domain] = {};
+      if (!tree[item.floor][item.room][item.domain][item.keyword]) tree[item.floor][item.room][item.domain][item.keyword] = [];
+      tree[item.floor][item.room][item.domain][item.keyword].push(item);
+    });
+
+    renderTree(tree);
+    loading.style.display = 'none';
+  } catch (error) {
+    console.error("エラー:", error);
+    loading.innerText = "読み込みエラーが発生しました。";
+  }
+}
+
+function renderTree(tree) {
+  for (const [floor, rooms] of Object.entries(tree)) {
+    const floorDiv = document.createElement('div');
+    floorDiv.className = 'floor-section';
+    floorDiv.innerHTML = `<h2 class="floor-title">${floor}</h2>`;
+
+    for (const [room, domains] of Object.entries(rooms)) {
+      const roomCard = document.createElement('div');
+      roomCard.className = 'room-card';
+      roomCard.innerHTML = `<div class="room-name">${room}</div>`;
+
+      for (const [domain, keywords] of Object.entries(domains)) {
+        const domainDetails = document.createElement('details');
+        domainDetails.innerHTML = `<summary>領域：${domain}</summary>`;
+        const domainContent = document.createElement('div');
+        domainContent.className = 'domain-content';
+
+        for (const [keyword, themes] of Object.entries(keywords)) {
+          const keywordDetails = document.createElement('details');
+          keywordDetails.innerHTML = `<summary>🔑 ${keyword}</summary>`;
+          const keywordContent = document.createElement('div');
+          keywordContent.className = 'keyword-content';
+
+          themes.forEach(theme => {
+            const userText = theme.user ? ` (${theme.user})` : '';
+            const themeBox = document.createElement('div');
+            themeBox.className = 'theme-box';
+
+            const commentsHTML = theme.comments.map(c => `<div>・${c}</div>`).join('');
+
+            themeBox.innerHTML = `
+              <div class="theme-header">
+                <div class="theme-title">〇 ${theme.theme}${userText}</div>
+                <button class="btn-edit-small" onclick="openEditModal(${theme.rowId})">✏️ 編集</button>
+              </div>
+              ${theme.summary ? `<div class="theme-summary">${theme.summary}</div>` : ''}
+              ${theme.link ? `<a href="${theme.link}" target="_blank" class="link-badge">📄 資料を見る</a>` : ''}
+              <div class="comments-section">
+                <div class="comment-list" id="comment-list-${theme.rowId}">${commentsHTML}</div>
+                <div class="comment-input-area">
+                  <input type="text" id="comment-input-${theme.rowId}" placeholder="コメントを入力...">
+                  <button onclick="addComment(${theme.rowId})">送信</button>
+                </div>
+              </div>
+            `;
+            keywordContent.appendChild(themeBox);
+          });
+
+          keywordDetails.appendChild(keywordContent);
+          domainContent.appendChild(keywordDetails);
+        }
+        domainDetails.appendChild(domainContent);
+        roomCard.appendChild(domainDetails);
+      }
+      floorDiv.appendChild(roomCard);
+    }
+    container.appendChild(floorDiv);
+  }
+}
+
+// サジェストの更新
+function updateDatalists() {
+  const getList = key => [...new Set(globalFlatData.map(d => d[key]).filter(Boolean))];
+  document.getElementById('floor-list').innerHTML = getList('floor').map(v => `<option value="${v}">`).join('');
+  document.getElementById('room-list').innerHTML = getList('room').map(v => `<option value="${v}">`).join('');
+  document.getElementById('domain-list').innerHTML = getList('domain').map(v => `<option value="${v}">`).join('');
+  document.getElementById('keyword-list').innerHTML = getList('keyword').map(v => `<option value="${v}">`).join('');
+}
+
+// 連動サジェスト
+document.getElementById('input-floor').addEventListener('input', function() {
+  const floor = this.value;
+  let filtered = globalFlatData;
+  if (floor) filtered = filtered.filter(d => d.floor === floor);
+  document.getElementById('room-list').innerHTML = [...new Set(filtered.map(d => d.room).filter(Boolean))].map(v => `<option value="${v}">`).join('');
+  document.getElementById('input-room').value = '';
+  document.getElementById('input-domain').value = '';
+  document.getElementById('input-keyword').value = '';
+});
+
+document.getElementById('input-room').addEventListener('input', function() {
+  const floor = document.getElementById('input-floor').value;
+  const room = this.value;
+  let filtered = globalFlatData;
+  if (floor) filtered = filtered.filter(d => d.floor === floor);
+  if (room) filtered = filtered.filter(d => d.room === room);
+  document.getElementById('domain-list').innerHTML = [...new Set(filtered.map(d => d.domain).filter(Boolean))].map(v => `<option value="${v}">`).join('');
+  document.getElementById('input-domain').value = '';
+  document.getElementById('input-keyword').value = '';
+});
+
+document.getElementById('input-domain').addEventListener('input', function() {
+  const floor = document.getElementById('input-floor').value;
+  const room = document.getElementById('input-room').value;
+  const domain = this.value;
+  let filtered = globalFlatData;
+  if (floor) filtered = filtered.filter(d => d.floor === floor);
+  if (room) filtered = filtered.filter(d => d.room === room);
+  if (domain) filtered = filtered.filter(d => d.domain === domain);
+  document.getElementById('keyword-list').innerHTML = [...new Set(filtered.map(d => d.keyword).filter(Boolean))].map(v => `<option value="${v}">`).join('');
+  document.getElementById('input-keyword').value = '';
+});
+
+// モーダルを開く
+function openEditModal(rowId = null) {
+  const themeObj = rowId ? globalFlatData.find(d => d.rowId === rowId) : null;
+
+  document.getElementById('input-rowId').value = themeObj ? themeObj.rowId : "";
+  document.getElementById('input-floor').value = themeObj ? themeObj.floor : "";
+  document.getElementById('input-room').value = themeObj ? themeObj.room : "";
+  document.getElementById('input-domain').value = themeObj ? themeObj.domain : "";
+  document.getElementById('input-keyword').value = themeObj ? themeObj.keyword : "";
+  document.getElementById('input-theme').value = themeObj ? themeObj.theme : "";
+  document.getElementById('input-user').value = themeObj ? themeObj.user : "";
+  document.getElementById('input-summary').value = themeObj ? themeObj.summary : "";
+  document.getElementById('input-link').value = themeObj ? themeObj.link : "";
+
+  document.getElementById('btn-delete').style.display = themeObj ? 'block' : 'none';
+  document.getElementById('edit-modal').style.display = 'flex';
+}
+
+function closeModal(modalId) {
+  document.getElementById(modalId).style.display = 'none';
+}
+
+// 保存
+async function submitThemeForm(e) {
+  e.preventDefault();
+  closeModal('edit-modal');
+  loading.style.display = 'block';
+
+  const rowId = document.getElementById('input-rowId').value;
+  const themeObj = globalFlatData.find(d => d.rowId == rowId) || {};
+
+  const payload = {
+    action: "saveTheme",
+    rowId: rowId ? Number(rowId) : null,
+    oldTheme: themeObj.theme,
+    floor: document.getElementById('input-floor').value,
+    room: document.getElementById('input-room').value,
+    domain: document.getElementById('input-domain').value,
+    keyword: document.getElementById('input-keyword').value,
+    theme: document.getElementById('input-theme').value,
+    userName: document.getElementById('input-user').value,
+    summary: document.getElementById('input-summary').value,
+    link: document.getElementById('input-link').value
+  };
+
+  await sendRequest(payload);
+}
+
+// ★ 削除確認ポップアップ
+function confirmDelete() {
+  const theme = document.getElementById('input-theme').value;
+  if (!confirm(`「${theme}」を完全に削除しますか？\nこの操作は元に戻せません。`)) return;
+  deleteTheme();
+}
+
+// ★ 削除実行
+async function deleteTheme() {
+  const rowId = document.getElementById('input-rowId').value;
+  if (!rowId) {
+    alert("削除対象の行IDが見つかりません。");
+    return;
+  }
+
+  closeModal('edit-modal');
+  loading.style.display = 'block';
+
+  const payload = {
+    action: "deleteTheme",
+    rowId: Number(rowId),
+    theme: document.getElementById('input-theme').value,
+    floor: document.getElementById('input-floor').value
+  };
+
+  await sendRequest(payload);
+}
+
+// コメント送信
+async function addComment(rowId) {
+  const inputEl = document.getElementById(`comment-input-${rowId}`);
+  const commentText = inputEl.value.trim();
+  if (!commentText) return;
+
+  inputEl.value = "送信中...";
+  inputEl.disabled = true;
+
+  await sendRequest({
+    action: "addComment",
+    rowId: Number(rowId),
+    comment: commentText
+  });
+}
+
+// GAS通信
+async function sendRequest(payload) {
+  try {
+    const response = await fetch(GAS_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload)
+    });
+    const result = await response.json();
+    if (result.success) {
+      fetchDataAndRender();
+    } else {
+      alert("エラーが発生しました: " + result.error);
+      loading.style.display = 'none';
+    }
+  } catch (error) {
+    alert("通信に失敗しました。");
+    loading.style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>
